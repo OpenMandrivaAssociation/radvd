@@ -43,6 +43,9 @@ done
 
 %build
 %serverbuild
+# The git archive has no configure script. The configure macro runs automake
+# before autoconf and does not run autoheader, so create config.h.in first.
+autoreconf -fiv
 %configure --with-pidfile=%{_localstatedir}/run/radvd/radvd.pid
 %make_build
 
