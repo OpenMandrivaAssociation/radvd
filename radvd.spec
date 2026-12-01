@@ -1,26 +1,22 @@
 Summary:	The IPv6 Router Advertisement Daemon
 Name:		radvd
-Version:	2.20
+Version:	2.21
 Release:	1
 License:	BSD
 Group:		System/Servers
-Url:		https://v6web.litech.org/radvd/
-Source0:	http://v6web.litech.org/radvd/dist/%{name}-%{version}.tar.gz
+Url:		https://github.com/radvd-project/radvd
+Source0:	https://github.com/radvd-project/radvd/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:	radvd-tmpfs.conf
 Source2:	radvd.service
 Source3:	radvd.conf
 BuildRequires:	autoconf
 BuildRequires:	automake
-BuildRequires:	libtool-base
-BuildRequires:	slibtool
 BuildRequires:	make
 BuildRequires:	bison
 BuildRequires:	flex
 BuildRequires:	pkgconfig(libdaemon)
-BuildRequires:	rpm-helper
 # For iso-8859-1 conversion in %%prep
 BuildRequires:	locales-extra-charsets
-Requires(post,preun):	rpm-helper
 
 %description
 IPv6 has a lot more support for autoconfiguration than IPv4. But
@@ -64,31 +60,13 @@ install -d -m 755 %{buildroot}%{_sysconfdir}/tmpfiles.d
 install -p -m 644 %{SOURCE1} %{buildroot}%{_sysconfdir}/tmpfiles.d/radvd.conf
 install -m 644 %{SOURCE2} %{buildroot}%{_unitdir}
 
-%pre
-%_pre_useradd radvd / %{_sbindir}/nologin
-%_pre_groupadd daemon radvd
+mkdir -p %{buildroot}%{_sysusersdir}
+cat >%{buildroot}%{_sysusersdir}/radvd.conf <<'EOF'
+u radvd - "IPv6 Router Advertisement Daemon" / %{_sbindir}/nologin
+EOF
 
-%post
-if [ "$1" = "1" ]; then
-	systemctl daemon-reload >/dev/null 2>&1 || :
-	systemctl enable radvd.service >/dev/null 2>&1 || :
-fi
-
-%postun
-%_postun_groupdel daemon radvd
-systemctl daemon-reload >/dev/null 2>&1 || :
-if [ $1 -ge 1 ] ; then
-	systemctl try-restart radvd.service >/dev/null 2>&1 || :
-fi
-
-%preun
-if [ "$1" -eq 0 ]; then
-	systemctl disable radvd.service > /dev/null 2>&1 || :
-	systemctl stop radvd.service > /dev/null 2>&1 || :
-fi
- 
 %files
-%doc CHANGES COPYRIGHT INTRO.html README TODO
+%doc CHANGES COPYRIGHT INTRO.html README.md TODO
 %{_unitdir}/radvd.service
 %config(noreplace) %{_sysconfdir}/radvd.conf
 %config(noreplace) %{_sysconfdir}/sysconfig/radvd
@@ -98,3 +76,4 @@ fi
 %{_mandir}/*/*
 %{_sbindir}/radvd
 %{_sbindir}/radvdump
+%{_sysusersdir}/radvd.conf
